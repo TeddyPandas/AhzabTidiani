@@ -28,3 +28,15 @@ final addSilsilaProvider =
 
   ref.refresh(silsilaProvider);
 });
+
+final silsilaChainProvider = FutureProvider.autoDispose.family<List<Silsila>, String>((ref, userId) async {
+  final supabase = Supabase.instance.client;
+
+  final response = await supabase.rpc(
+    'get_silsila_chain',
+    params: {'user_id_input': userId},
+  );
+
+  final silsilaList = (response as List).map((e) => Silsila.fromMap(e)).toList();
+  return silsilaList;
+});

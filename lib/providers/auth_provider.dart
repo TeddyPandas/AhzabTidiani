@@ -29,3 +29,17 @@ final userProfileProvider = FutureProvider.autoDispose.family<Profile?, String>(
   }
   return Profile.fromMap(response);
 });
+
+final userSearchProvider = FutureProvider.autoDispose.family<List<Profile>, String>((ref, query) async {
+  if (query.isEmpty) {
+    return [];
+  }
+  final supabaseClient = supabase.Supabase.instance.client;
+  final response = await supabaseClient
+      .from('profiles')
+      .select()
+      .ilike('display_name', '%$query%');
+
+  final List<dynamic> data = response as List<dynamic>;
+  return data.map((json) => Profile.fromMap(json)).toList();
+});

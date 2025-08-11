@@ -10,6 +10,7 @@ import 'package:zikr_app/screens/dashboard_screen.dart';
 import 'package:zikr_app/screens/reminder_settings_screen.dart';
 import 'package:zikr_app/screens/zikr_calendar_screen.dart';
 import 'package:zikr_app/screens/silsila_screen.dart';
+import 'package:zikr_app/screens/user_search_screen.dart';
 import 'package:zikr_app/screens/wazifa_places_screen.dart';
 import 'package:zikr_app/providers/auth_provider.dart';
 import 'package:zikr_app/widgets/error_screen.dart';
@@ -66,6 +67,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/silsila',
         builder: (context, state) => SilsilaScreen(),
+      ),
+      GoRoute(
+        path: '/user-search',
+        builder: (context, state) => const UserSearchScreen(),
       ),
     ],
     redirect: (context, state) {
