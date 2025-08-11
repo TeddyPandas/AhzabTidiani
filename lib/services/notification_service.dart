@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:zikr_app/models/campaign.dart';
@@ -5,8 +6,6 @@ import 'package:zikr_app/services/notification_service_interface.dart';
 import 'package:zikr_app/notification_constants.dart';
 
 class NotificationService implements NotificationServiceI {
-  // Custom exception class
-  // Singleton instanc
   static final NotificationService _instance = NotificationService._internal();
 
   factory NotificationService() {
@@ -18,13 +17,11 @@ class NotificationService implements NotificationServiceI {
   final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
-  // Initialize the notification service
+  @override
   Future<void> init() async {
-    // Configure the notification settings for Android
     const AndroidInitializationSettings initializationSettingsAndroid =
         AndroidInitializationSettings('@mipmap/ic_launcher');
     
-    // Configure the notification settings for iOS
     const DarwinInitializationSettings initializationSettingsIOS =
         DarwinInitializationSettings(
       requestSoundPermission: false,
@@ -32,13 +29,11 @@ class NotificationService implements NotificationServiceI {
       requestAlertPermission: false,
     );
     
-    // Combine the settings for both platforms
     const InitializationSettings initializationSettings = InitializationSettings(
       android: initializationSettingsAndroid,
       iOS: initializationSettingsIOS,
     );
 
-    // Initialize the plugin with the settings
     await flutterLocalNotificationsPlugin.initialize(initializationSettings).catchError((e) {
       throw Exception('Failed to initialize notification plugin: $e');
     });
@@ -50,7 +45,6 @@ class NotificationService implements NotificationServiceI {
       print("Error initializing timezone database: $e");
     }
     
-    // Request permission for iOS devices
     if (Platform.isIOS) {
       await flutterLocalNotificationsPlugin
           .resolvePlatformSpecificImplementation<
@@ -63,7 +57,7 @@ class NotificationService implements NotificationServiceI {
     }
   }
 
-  // Show an immediate notification
+  @override
   Future<void> show({
     required int id,
     required String title,
@@ -84,7 +78,10 @@ class NotificationService implements NotificationServiceI {
           ),
           iOS: DarwinNotificationDetails(),
         ),
-    );
+      );
+    } catch (e) {
+      throw NotificationException('Failed to show notification: $e');
+    }
   }
 
   @override
@@ -109,12 +106,14 @@ class NotificationService implements NotificationServiceI {
             priority: Priority.high,
           ),
         ),
-      androidAllowWhileIdle: true,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
-    );
+        androidAllowWhileIdle: true,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+      );
+    } catch (e) {
+      throw NotificationException('Failed to schedule notification: $e');
+    }
   }
-
 
   tz.TZDateTime nextInstanceOfTime(Time time) {
     final tz.TZDateTime now = tz.TZDateTime.now(tz.local);
@@ -145,18 +144,21 @@ class NotificationService implements NotificationServiceI {
         title: title,
         body: body,
         scheduledDate: nextInstanceOfTime(time),
-    );    
+      );
     } catch (e) {
         print('Error scheduling notification: $e');
     }
   }
 
-  // Cancel a specific notification
-    Future<void> cancelNotification(int id) async{
-      await flutterLocalNotificationsPlugin.cancel(id).catchError((e) {
-          throw NotificationException('Failed to cancel notification with id $id: $e');
-        });
+  @override
+  Future<void> cancelNotification(int id) async {
+    try {
+      await flutterLocalNotificationsPlugin.cancel(id);
+    } catch (e) {
+      throw NotificationException('Failed to cancel notification with id $id: $e');
     }
+  }
+
   @override
   Future<void> scheduleCampaignReminder(
       Campaign campaign, int remainingZikr) async {
@@ -167,7 +169,7 @@ class NotificationService implements NotificationServiceI {
         title: 'Reminder: Complete Your Campaign!',
         body:
             'Finish "${campaign.name}" by the end date! You have $remainingZikr Zikr remaining.',
-        scheduledDate: scheduledDate.subtract(const Duration(days: 1)), // Remind one day before
+        scheduledDate: scheduledDate.subtract(const Duration(days: 1)),
       );
     } catch (e) {
       throw NotificationException('Failed to schedule campaign reminder: $e');
@@ -187,14 +189,9 @@ class NotificationService implements NotificationServiceI {
   Future<void> updateCampaignReminder(
       Campaign campaign, int remainingZikr) async {
     try {
-      // For simplicity, we'll just reschedule the reminder. You might want to check if it exists first.
       await scheduleCampaignReminder(campaign, remainingZikr);
     } catch (e) {
       throw NotificationException('Failed to update campaign reminder: $e');
     }
   }
 }
-
-
-
-  scheduleNotification({required int id, required String title, required String body, required DateTime scheduledDate}) {}

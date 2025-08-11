@@ -2,6 +2,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:zikr_app/models/campaign.dart';
 
+final userCampaignsProvider = FutureProvider.autoDispose<List<Campaign>>((ref) async {
+  final supabase = Supabase.instance.client;
+  final userId = supabase.auth.currentUser!.id;
+
+  final response = await supabase
+      .from('campaigns')
+      .select('*, tasks(*)')
+      .eq('created_by', userId)
+      .order('start_date', ascending: true);
+
+  final List<dynamic> data = response as List<dynamic>;
+  return data.map((json) => Campaign.fromJson(json)).toList();
+});
+
 final campaignProvider = StateNotifierProvider<CampaignNotifier, AsyncValue<List<Campaign>>>((ref) {
   return CampaignNotifier();
 });

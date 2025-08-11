@@ -134,5 +134,4 @@ class _CreateCampaignScreenState extends ConsumerState<CreateCampaignScreen> {
     );
   }
 }
-}
 
