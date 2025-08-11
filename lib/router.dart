@@ -12,6 +12,7 @@ import 'package:zikr_app/screens/zikr_calendar_screen.dart';
 import 'package:zikr_app/screens/wazifa_places_screen.dart';
 import 'package:zikr_app/providers/auth_provider.dart';
 import 'package:zikr_app/widgets/error_screen.dart';
+import 'package:zikr_app/widgets/loading_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
@@ -23,7 +24,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           return authState.when(
             data: (user) => user != null ? const HomeScreen() : const AuthScreen(),
-            loading: () => const CircularProgressIndicator(),
+            loading: () => const LoadingScreen(),
             error: (error, stackTrace) => ErrorScreen(message: error.toString()),
           );
         },

@@ -13,13 +13,12 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Initialize Firebase
-  await Firebase.initializeApp();
-    try {
-      await Firebase.initializeApp();
-    } catch (e) {
-      runApp(ErrorScreen(message: 'Failed to initialize Firebase: $e'));
-      return;
-    }
+  try {
+    await Firebase.initializeApp();
+  } catch (e) {
+    runApp(ErrorScreen(message: 'Failed to initialize Firebase: $e'));
+    return;
+  }
 
   // Load environment variables
   await dotenv.load(fileName: ".env");

@@ -32,8 +32,8 @@ class CampaignNotifier extends StateNotifier<AsyncValue<List<Campaign>>> {
       final response = await Supabase.instance.client
           .from('campaigns').select('*, tasks(*)').eq('is_public', true).order('start_date', ascending: true);
 
-      final List<dynamic> data = response as List<dynamic>;
-      return data.map((json) => Campaign.fromJson(json))
+      final List<dynamic> data = response;
+      return data
           .map((json) => Campaign.fromJson(json as Map<String, dynamic>))
           .toList();
     } catch (e) {
@@ -56,9 +56,8 @@ class CampaignNotifier extends StateNotifier<AsyncValue<List<Campaign>>> {
           }
           return _filterAndSort([...campaigns, privateCampaign], _currentFilter, _currentSort);
         });
-        } catch (e) {
-      // Handle error (e.g., invalid access code)
-      print('Error loading private campaign: $e');
+        } catch (e, s) {
+      state = AsyncValue.error(e, s);
     }
   }
 
@@ -103,10 +102,13 @@ class CampaignNotifier extends StateNotifier<AsyncValue<List<Campaign>>> {
   // Delete a campaign
   Future<void> deleteCampaign(String campaignId) async {
     try {
-      await Supabase.instance.client.from('campaigns').delete().eq('id', campaignId).select();
-      reloadAllCampaigns();
-    } catch (error) {
-      state = AsyncValue.error(error, StackTrace.current);
+      await Supabase.instance.client.from('campaigns').delete().eq('id', campaignId);
+      state = state.whenData((campaigns) {
+        final updatedCampaigns = campaigns.where((c) => c.id != campaignId).toList();
+        return _filterAndSort(updatedCampaigns, _currentFilter, _currentSort);
+      });
+    } catch (error, s) {
+      state = AsyncValue.error(error, s);
     }
   }
 
