@@ -4,30 +4,18 @@ import 'package:go_router/go_router.dart';
 import 'package:zikr_app/screens/home_screen.dart';
 import 'package:zikr_app/screens/create_campaign_screen.dart';
 import 'package:zikr_app/screens/campaign_details_screen.dart';
-import 'package:zikr_app/screens/profile_screen.dart';
-import 'package:zikr_app/screens/auth_screen.dart';
 import 'package:zikr_app/screens/dashboard_screen.dart';
 import 'package:zikr_app/screens/reminder_settings_screen.dart';
 import 'package:zikr_app/screens/zikr_calendar_screen.dart';
 import 'package:zikr_app/screens/wazifa_places_screen.dart';
-import 'package:zikr_app/providers/auth_provider.dart';
 import 'package:zikr_app/widgets/error_screen.dart';
-import 'package:zikr_app/widgets/loading_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authStateProvider);
-
   return GoRouter(
     routes: [
       GoRoute(
         path: '/',
-        builder: (context, state) {
-          return authState.when(
-            data: (user) => user != null ? const HomeScreen() : const AuthScreen(),
-            loading: () => const LoadingScreen(),
-            error: (error, stackTrace) => ErrorScreen(message: error.toString()),
-          );
-        },
+        builder: (context, state) => const HomeScreen(),
       ),
       GoRoute(
         path: '/dashboard',
@@ -44,14 +32,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
-        path: '/profile',
-        builder: (context, state) => const ProfileScreen(),
-      ),
-      GoRoute(
-        path: '/auth',
-        builder: (context, state) => const AuthScreen(),
-      ),
-      GoRoute(
         path: '/reminders',
         builder: (context, state) => const ReminderSettingsScreen(),
       ),
@@ -64,18 +44,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const WazifaPlacesScreen(),
       ),
     ],
-    redirect: (context, state) {
-      final isLoggedIn = authState.asData?.value != null;
-      final isGoingToLogin = state.matchedLocation == '/auth';
-      if (!isLoggedIn && !isGoingToLogin) {
-        return '/auth';
-      } else if (isLoggedIn && isGoingToLogin) {
-        return '/';
-      } else {
-        return null;
-      }
-    },
-
     // Add an error route to handle navigation errors.
     errorBuilder: (context, state) => ErrorScreen(message: state.error.toString()),
   );
