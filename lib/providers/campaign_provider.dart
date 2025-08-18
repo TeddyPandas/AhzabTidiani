@@ -1,14 +1,17 @@
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:zikr_app/models/campaign.dart';
+import 'package:zikr_app/models/task.dart';
 
 final campaignProvider = StateNotifierProvider<CampaignNotifier, AsyncValue<List<Campaign>>>((ref) {
   return CampaignNotifier();
 });
 
 class CampaignNotifier extends StateNotifier<AsyncValue<List<Campaign>>> {
-  CampaignNotifier()
-      : super(const AsyncValue.loading()) {
+  List<Campaign> _allCampaigns = [];
+
+  CampaignNotifier() : super(const AsyncValue.loading()) {
     loadCampaigns();
   }
 
@@ -17,99 +20,91 @@ class CampaignNotifier extends StateNotifier<AsyncValue<List<Campaign>>> {
 
   Future<void> loadCampaigns() async {
     state = const AsyncValue.loading();
-    try {
-      final campaigns = await _loadPublicCampaigns();
-      state = AsyncValue.data(_filterAndSort(campaigns, _currentFilter, _currentSort));
-    } 
-    catch (e) {
-      state = AsyncValue.error(e, StackTrace.current);
-    }
+    await Future.delayed(const Duration(milliseconds: 500)); // Simulate network delay
+    _allCampaigns = _getMockCampaigns();
+    state = AsyncValue.data(_filterAndSort(_allCampaigns, _currentFilter, _currentSort));
   }
 
-  // Load all public campaigns from the database
   Future<List<Campaign>> _loadPublicCampaigns() async {
-    try {
-      final response = await Supabase.instance.client
-          .from('campaigns').select('*, tasks(*)').eq('is_public', true).order('start_date', ascending: true);
-
-      final List<dynamic> data = response;
-      return data
-          .map((json) => Campaign.fromJson(json as Map<String, dynamic>))
-          .toList();
-    } catch (e) {
-      throw Exception('Error loading campaign: $e');
-  }
-    
+    // This now just returns the mock data.
+    return Future.value(_allCampaigns.where((c) => c.isPublic).toList());
   }
 
-  // Load a private campaign using an access code
   Future<void> loadPrivateCampaign(String accessCode) async {
-    try {
-      final response = await Supabase.instance.client
-          .from('campaigns').select('*, tasks(*)').eq('access_code', accessCode).single();
-
-      final data = response;
-        final privateCampaign = Campaign.fromJson(data);
-        state = state.whenData((campaigns) {
-          if (campaigns.any((c) => c.id == privateCampaign.id)) {
-            return campaigns;
-          }
-          return _filterAndSort([...campaigns, privateCampaign], _currentFilter, _currentSort);
-        });
-        } catch (e, s) {
-      state = AsyncValue.error(e, s);
-    }
+    // In a real app, you'd fetch this. Here, we'll just pretend.
+    final privateCampaign = _allCampaigns.firstWhere((c) => c.accessCode == accessCode, orElse: () => _getMockCampaigns()[1]);
+    state.whenData((campaigns) {
+      if (!campaigns.any((c) => c.id == privateCampaign.id)) {
+        _allCampaigns.add(privateCampaign);
+        state = AsyncValue.data(_filterAndSort(_allCampaigns, _currentFilter, _currentSort));
+      }
+    });
   }
 
   Future<void> reloadAllCampaigns() async {
-    try {
-      state = const AsyncValue.loading();
-      final campaigns = await _loadPublicCampaigns();
-      state = AsyncValue.data(_filterAndSort(campaigns, _currentFilter, _currentSort));
-    } catch (e) {
-      state = AsyncValue.error(e, StackTrace.current);
-    }
+    loadCampaigns();
   }
 
-  // Create a new campaign
   Future<void> createCampaign(Campaign campaign) async {
-    try {
-      final response = await Supabase.instance.client.from('campaigns').insert(campaign.toJson()).select().single();
-      final data = response;
-      final newCampaign = Campaign.fromJson(data);
-      state = state.whenData((campaigns) {
-        return _filterAndSort([...campaigns, newCampaign], _currentFilter, _currentSort);
-      });
-        } catch (error) {
-      state = AsyncValue.error(error, StackTrace.current);
-    }
+    final newCampaign = campaign.copyWith(id: Random().nextInt(10000).toString());
+    _allCampaigns.add(newCampaign);
+    state = AsyncValue.data(_filterAndSort(_allCampaigns, _currentFilter, _currentSort));
   }
 
-  // Update an existing campaign
   Future<void> updateCampaign(Campaign campaign) async {
-    try {
-      final response = await Supabase.instance.client.from('campaigns').update(campaign.toJson()).eq('id', campaign.id).select().single();
-      final data = response;
-      final updatedCampaign = Campaign.fromJson(data);
-      state = state.whenData((campaigns) {
-        return _filterAndSort(campaigns.map((c) => c.id == updatedCampaign.id ? updatedCampaign : c).toList(), _currentFilter, _currentSort);
-      });
-        } catch (error) {
-      state = AsyncValue.error(error, StackTrace.current);
-    }
+    _allCampaigns = _allCampaigns.map((c) => c.id == campaign.id ? campaign : c).toList();
+    state = AsyncValue.data(_filterAndSort(_allCampaigns, _currentFilter, _currentSort));
   }
 
-  // Delete a campaign
   Future<void> deleteCampaign(String campaignId) async {
-    try {
-      await Supabase.instance.client.from('campaigns').delete().eq('id', campaignId);
-      state = state.whenData((campaigns) {
-        final updatedCampaigns = campaigns.where((c) => c.id != campaignId).toList();
-        return _filterAndSort(updatedCampaigns, _currentFilter, _currentSort);
-      });
-    } catch (error, s) {
-      state = AsyncValue.error(error, s);
-    }
+    _allCampaigns.removeWhere((c) => c.id == campaignId);
+    state = AsyncValue.data(_filterAndSort(_allCampaigns, _currentFilter, _currentSort));
+  }
+
+  List<Campaign> _getMockCampaigns() {
+    return [
+      Campaign(
+        id: '1',
+        name: 'Ramadan Daily Zikr Challenge',
+        startDate: DateTime.now(),
+        endDate: DateTime.now().add(const Duration(days: 30)),
+        createdBy: 'user1',
+        tasks: [
+          Task(id: 't1', name: 'SubhanAllah', totalNumber: 100, remainingNumber: 50, dailyGoal: 10),
+          Task(id: 't2', name: 'Alhamdulillah', totalNumber: 100, remainingNumber: 75, dailyGoal: 10),
+        ],
+        category: 'Personal',
+        isPublic: true,
+        isWeekly: false,
+      ),
+      Campaign(
+        id: '2',
+        name: 'Friday Blessings',
+        startDate: DateTime.now().subtract(const Duration(days: 2)),
+        endDate: DateTime.now().add(const Duration(days: 5)),
+        createdBy: 'user2',
+        tasks: [
+          Task(id: 't3', name: 'Salawat', totalNumber: 1000, remainingNumber: 200, dailyGoal: 100),
+        ],
+        category: 'Community',
+        isPublic: true,
+        isWeekly: true,
+        accessCode: 'FRIDAY',
+      ),
+      Campaign(
+        id: '3',
+        name: 'Morning Zikr Routine',
+        startDate: DateTime.now(),
+        endDate: DateTime.now().add(const Duration(days: 365)),
+        createdBy: 'user1',
+        tasks: [
+          Task(id: 't4', name: 'La ilaha illallah', totalNumber: 100, remainingNumber: 10, dailyGoal: 5),
+        ],
+        category: 'Health',
+        isPublic: false,
+        isWeekly: false,
+      ),
+    ];
   }
 
   // Helper method to filter and sort campaigns
