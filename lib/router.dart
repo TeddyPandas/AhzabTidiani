@@ -4,8 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:zikr_app/screens/home_screen.dart';
 import 'package:zikr_app/screens/create_campaign_screen.dart';
 import 'package:zikr_app/screens/campaign_details_screen.dart';
-import 'package:zikr_app/screens/dashboard_screen.dart';
-import 'package:zikr_app/screens/reminder_settings_screen.dart';
 import 'package:zikr_app/screens/zikr_calendar_screen.dart';
 import 'package:zikr_app/screens/wazifa_places_screen.dart';
 import 'package:zikr_app/widgets/error_screen.dart';
@@ -15,10 +13,6 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: '/',
-        builder: (context, state) => const DashboardScreen(),
-      ),
-      GoRoute(
-        path: '/home',
         builder: (context, state) => const HomeScreen(),
       ),
       GoRoute(
@@ -30,10 +24,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => CampaignDetailsScreen(
           campaignId: state.pathParameters['id']!,
         ),
-      ),
-      GoRoute(
-        path: '/reminders',
-        builder: (context, state) => const ReminderSettingsScreen(),
       ),
       GoRoute(
         path: '/calendar',

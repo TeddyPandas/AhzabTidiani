@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:zikr_app/services/notification_service.dart';
 import 'package:zikr_app/services/wearable_service.dart';
 import 'package:zikr_app/models/task.dart';
 
@@ -32,22 +31,6 @@ class UserTaskNotifier extends StateNotifier<AsyncValue<Task?>> {
     // This is a mock implementation.
     // In a real app, you would update the task's status.
     print('Task ${taskId} marked as complete.');
-  }
-
-  Future<void> scheduleReminder(DateTime reminderTime) async {
-    try {
-      final taskValue = state.value;
-      if (taskValue != null) {
-        await NotificationService().scheduleNotification(
-          id: taskValue.id.hashCode,
-          title: 'Zikr Reminder',
-          body: 'Time to complete your Zikr task: ${taskValue.name}',
-          scheduledDate: reminderTime,
-        );
-      }
-    } catch (e) {
-      print('Error scheduling reminder: $e');
-    }
   }
 
   Future<void> incrementZikrCount() async {

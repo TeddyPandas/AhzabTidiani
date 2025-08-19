@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:zikr_app/router.dart';
 import 'package:zikr_app/theme.dart';
-import 'package:zikr_app/services/notification_service.dart';
 
 void main() async {
   // Ensure that plugin services are initialized
@@ -11,9 +10,6 @@ void main() async {
 
   // Load environment variables
   await dotenv.load(fileName: ".env");
-
-  // Initialize the notification service
-  await NotificationService().init();
 
   // Run the app wrapped with ProviderScope for state management
   runApp(const ProviderScope(child: MyApp()));
