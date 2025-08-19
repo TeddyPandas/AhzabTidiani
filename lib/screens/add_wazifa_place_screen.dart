@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:zikr_app/models/wazifa_place.dart';
 import 'package:zikr_app/providers/wazifa_place_provider.dart';
 import 'package:geolocator/geolocator.dart';
@@ -143,18 +142,12 @@ class _AddWazifaPlaceScreenState extends ConsumerState<AddWazifaPlaceScreen> {
     });
 
     try {
-      final file = XFile(pickedFile.path);
-      final fileName = '${const Uuid().v4()}.jpg'; // Use UUID for unique file names
-      final filePath = 'wazifa_places/$fileName';
-
-      // Upload the image to Supabase storage
-      await Supabase.instance.client.storage.from('images').upload(filePath, file as File);
-
-      // Get the public URL of the uploaded image
-      final publicUrl = Supabase.instance.client.storage.from('images').getPublicUrl(filePath);
-
+      // In demo mode, we don't upload the image. We just use a placeholder.
+      // We'll keep the image picker to simulate the user flow.
+      await Future.delayed(const Duration(seconds: 1)); // Simulate upload time
       setState(() {
-        _photoUrl = publicUrl;
+        // Use a placeholder image URL
+        _photoUrl = 'https://picsum.photos/seed/${const Uuid().v4()}/200/300';
       });
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
