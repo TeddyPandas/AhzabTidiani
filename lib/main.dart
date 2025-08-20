@@ -1,15 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:zikr_app/router.dart';
 import 'package:zikr_app/theme.dart';
 
-void main() async {
+void main() {
   // Ensure that plugin services are initialized
   WidgetsFlutterBinding.ensureInitialized();
-
-  // Load environment variables
-  await dotenv.load(fileName: ".env");
 
   // Run the app wrapped with ProviderScope for state management
   runApp(const ProviderScope(child: MyApp()));
