@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:zikr_app/services/notification_service.dart'; // Import your NotificationService
 
 class ReminderSettingsScreen extends ConsumerStatefulWidget {

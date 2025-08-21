@@ -10,7 +10,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Load environment variables
-  await dotenv.load(fileName: ".env");
+  //await dotenv.load(fileName: ".env");
 
   // Initialize the notification service
   await NotificationService().init();
