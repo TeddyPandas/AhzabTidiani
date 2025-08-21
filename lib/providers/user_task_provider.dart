@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:zikr_app/services/notification_service.dart';
-import 'package:zikr_app/services/wearable_service.dart';
 import 'package:zikr_app/models/task.dart';
 
-final userTaskProvider = StateNotifierProvider.family<UserTaskNotifier, AsyncValue<Task?>, String>(
+final userTaskProvider =
+    StateNotifierProvider.family<UserTaskNotifier, AsyncValue<Task?>, String>(
   (ref, taskId) => UserTaskNotifier(taskId),
 );
 
@@ -31,7 +31,7 @@ class UserTaskNotifier extends StateNotifier<AsyncValue<Task?>> {
   Future<void> completeTask() async {
     // This is a mock implementation.
     // In a real app, you would update the task's status.
-    print('Task ${taskId} marked as complete.');
+    print('Task $taskId marked as complete.');
   }
 
   Future<void> scheduleReminder(DateTime reminderTime) async {
@@ -62,7 +62,7 @@ class UserTaskNotifier extends StateNotifier<AsyncValue<Task?>> {
           dailyGoal: task.dailyGoal,
         );
         state = AsyncValue.data(_mockTask);
-        WearableService().sendZikrCountToWearable(task.totalNumber - _mockTask!.remainingNumber);
+      
       }
     });
   }
@@ -78,18 +78,7 @@ class UserTaskNotifier extends StateNotifier<AsyncValue<Task?>> {
           dailyGoal: task.dailyGoal,
         );
         state = AsyncValue.data(_mockTask);
-        WearableService().sendZikrCountToWearable(count);
-      }
-    });
-  }
-
-  Future<void> listenToWearableUpdates() async {
-    WearableService().wearableStream.listen((count) {
-      if (count is int) {
-        print("Received wearable update: $count");
-        updateZikrCount(count);
       }
     });
   }
 }
-

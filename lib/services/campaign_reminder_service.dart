@@ -1,23 +1,23 @@
 import 'package:zikr_app/models/campaign.dart';
 import 'package:zikr_app/services/notification_service.dart';
 
-class ReminderException extends Exception {
-  ReminderException(this.message);
+class ReminderException implements Exception {
   final String message;
+
+  ReminderException(this.message);
+  @override
+  String toString() => 'ReminderException: $message';
 }
 
 class CampaignReminderService {
   final NotificationService _notificationService = NotificationService();
 
   // Schedule a reminder for a campaign
-  Future<void> scheduleCampaignReminder(Campaign campaign, int remainingZikr) async {
+  Future<void> scheduleCampaignReminder(
+      Campaign campaign, int remainingZikr) async {
     try {
       await _notificationService.scheduleCampaignReminder(
-        id: campaign.id.hashCode,
-        campaignName: campaign.name,
-        endDate: campaign.endDate,
-        remainingZikr: remainingZikr,
-      );
+          campaign, remainingZikr);
     } catch (e) {
       throw ReminderException('Error scheduling campaign reminder: $e');
     }
@@ -33,7 +33,8 @@ class CampaignReminderService {
   }
 
   // Update the reminder for a campaign
-  Future<void> updateCampaignReminder(Campaign campaign, int remainingZikr) async {
+  Future<void> updateCampaignReminder(
+      Campaign campaign, int remainingZikr) async {
     try {
       await cancelCampaignReminder(campaign);
       await scheduleCampaignReminder(campaign, remainingZikr);
@@ -42,4 +43,3 @@ class CampaignReminderService {
     }
   }
 }
-

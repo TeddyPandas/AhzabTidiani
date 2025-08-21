@@ -18,6 +18,7 @@ class WazifaPlace {
   });
   
   // Validation function for location
+  // ignore: unused_element
   void _validateLocation(LatLng location) {
     if (location.latitude < -90 || location.latitude > 90) {
       throw Exception('Invalid latitude: ${location.latitude}');

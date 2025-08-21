@@ -10,7 +10,8 @@ class ReminderSettingsScreen extends ConsumerStatefulWidget {
   _ReminderSettingsScreenState createState() => _ReminderSettingsScreenState();
 }
 
-class _ReminderSettingsScreenState extends ConsumerState<ReminderSettingsScreen> {
+class _ReminderSettingsScreenState
+    extends ConsumerState<ReminderSettingsScreen> {
   TimeOfDay _reminderTime = const TimeOfDay(hour: 9, minute: 0);
   bool _isReminderEnabled = false;
 
@@ -67,7 +68,7 @@ class _ReminderSettingsScreenState extends ConsumerState<ReminderSettingsScreen>
         id: 0,
         title: 'Daily Zikr Reminder',
         body: 'It\'s time for your daily Zikr practice.',
-        time: Time(_reminderTime.hour, _reminderTime.minute),
+        time: _reminderTime,
       );
     } else {
       NotificationService().cancelNotification(0);
@@ -75,4 +76,3 @@ class _ReminderSettingsScreenState extends ConsumerState<ReminderSettingsScreen>
     // TODO: Save reminder settings
   }
 }
-

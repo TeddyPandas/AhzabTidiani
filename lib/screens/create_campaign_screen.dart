@@ -13,7 +13,8 @@ class CreateCampaignScreen extends ConsumerStatefulWidget {
   final Campaign? campaign;
 
   @override
-  ConsumerState<CreateCampaignScreen> createState() => _CreateCampaignScreenState();
+  ConsumerState<CreateCampaignScreen> createState() =>
+      _CreateCampaignScreenState();
 }
 
 class _CreateCampaignScreenState extends ConsumerState<CreateCampaignScreen> {
@@ -31,8 +32,10 @@ class _CreateCampaignScreenState extends ConsumerState<CreateCampaignScreen> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.campaign?.name);
-    _categoryController = TextEditingController(text: widget.campaign?.category);
-    _accessCodeController = TextEditingController(text: widget.campaign?.accessCode);
+    _categoryController =
+        TextEditingController(text: widget.campaign?.category);
+    _accessCodeController =
+        TextEditingController(text: widget.campaign?.accessCode);
     _startDate = widget.campaign?.startDate;
     _endDate = widget.campaign?.endDate;
     _isPublic = widget.campaign?.isPublic ?? true;
@@ -49,7 +52,9 @@ class _CreateCampaignScreenState extends ConsumerState<CreateCampaignScreen> {
   }
 
   Future<void> _submitForm() async {
-    if (_formKey.currentState!.validate() && _startDate != null && _endDate != null) {
+    if (_formKey.currentState!.validate() &&
+        _startDate != null &&
+        _endDate != null) {
       final campaign = Campaign(
         id: widget.campaign?.id ?? '',
         name: _nameController.text,
@@ -76,7 +81,9 @@ class _CreateCampaignScreenState extends ConsumerState<CreateCampaignScreen> {
       } catch (e) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed to ${widget.campaign == null ? 'create' : 'update'} campaign: $e')),
+            SnackBar(
+                content: Text(
+                    'Failed to ${widget.campaign == null ? 'create' : 'update'} campaign: $e')),
           );
         }
       }
@@ -99,7 +106,8 @@ class _CreateCampaignScreenState extends ConsumerState<CreateCampaignScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.campaign == null ? 'Create Campaign' : 'Edit Campaign'),
+        title:
+            Text(widget.campaign == null ? 'Create Campaign' : 'Edit Campaign'),
       ),
       body: Form(
         key: _formKey,
@@ -126,7 +134,9 @@ class _CreateCampaignScreenState extends ConsumerState<CreateCampaignScreen> {
             const SizedBox(height: 20),
             ElevatedButton(
               onPressed: _submitForm,
-              child: Text(widget.campaign == null ? 'Create Campaign' : 'Update Campaign'),
+              child: Text(widget.campaign == null
+                  ? 'Create Campaign'
+                  : 'Update Campaign'),
             ),
           ],
         ),
@@ -134,5 +144,3 @@ class _CreateCampaignScreenState extends ConsumerState<CreateCampaignScreen> {
     );
   }
 }
-}
-
