@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../providers/campaign_provider.dart';
+import 'package:go_router/go_router.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -9,156 +9,235 @@ class HomeScreen extends ConsumerStatefulWidget {
   _HomeScreenState createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProviderStateMixin {
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  int _selectedIndex = 0;
 
+  void _onItemTapped(int index) {
+    setState(() {
+      _selectedIndex = index;
+    });
+    switch (index) {
+      case 0:
+      // Already on Home screen, no navigation needed
+        break;
+      case 1:
+        context.go('/dashboard'); // Campaigns screen
+        break;
+      case 2:
+      // TODO: Navigate to Community screen when route is defined
+        break;
+      case 3:
+      // TODO: Navigate to Profile screen when route is defined
+        break;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final campaignsAsyncValue = ref.watch(campaignProvider);
-
     return Scaffold(
+      backgroundColor: const Color(0xFF1E3A34), // Dark gray/green background
       appBar: AppBar(
-        title: const Text('Zikr Campaigns'),
+        title: const Text('Zikr', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        centerTitle: true,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () => ref.read(campaignProvider.notifier).reloadAllCampaigns(),
-          ),
-          IconButton(
-            icon: const Icon(Icons.vpn_key),
-            onPressed: () => _showAccessCodeDialog(context),
+            icon: const Icon(Icons.settings, color: Colors.white),
+            onPressed: () {
+              context.go('/reminders'); // Navigate to Reminder Settings for now, assuming it's the settings page
+            },
           ),
         ],
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 16),
-          _buildFilterAndSortOptions(),
-          const SizedBox(height: 16),
-          Expanded(
-            child: campaignsAsyncValue.when(
-              skipLoadingOnRefresh: false,
-              data: (campaigns) {
-                if (campaigns.isEmpty) {
-                  return const Center(child: Text("No campaigns available."));
-                } else {
-                  return ListView.builder(
-                    itemCount: campaigns.length,
-                    itemBuilder: (context, index) {
-                      final campaign = campaigns[index];
-                      return Card(
-                        margin: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 8),
-                        child: ListTile(
-                          title: Text(campaign.name),
-                          subtitle: Text(campaign.category),
-                          trailing: const Icon(Icons.arrow_forward_ios),
-                          onTap: () => Navigator.of(context).pushNamed('/campaign/${campaigns[index].id}')), ); }, );
-                }
-              },
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, stack) {
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $error')));
-                });
-                return Center(child: Text('Error: $error'));
-              },
-            ),
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              _buildUserProfileSummary(),
+              const SizedBox(height: 24),
+              _buildSectionTitle('Campaigns'),
+              _buildCampaignsSection(),
+              const SizedBox(height: 24),
+              _buildSectionTitle('Daily Tracking'),
+              _buildDailyTrackingSection(),
+              const SizedBox(height: 24),
+              _buildSectionTitle('Features'),
+              _buildFeaturesSection(),
+              const SizedBox(height: 24),
+            ],
           ),
-      ]),
+        ),
+      ),
+      bottomNavigationBar: _buildBottomNavigationBar(),
     );
   }
 
-    // Build the filter and sort options
-    Widget _buildFilterAndSortOptions() {
-      final campaignNotifier = ref.read(campaignProvider.notifier);
-
-      return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Text("Filters & Sort",
-                    style: Theme
-                        .of(context)
-                        .textTheme
-                        .titleLarge),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _buildFilterDropdown("Category", campaignNotifier.currentFilter, campaignNotifier.setFilter, ["All", "Work", "Personal", "Family", "Health", "Education", "Other"]),
-                    const SizedBox(width: 16),
-                    _buildSortDropdown("Sort By", campaignNotifier.currentSort, campaignNotifier.setSort, ["Name", "Category", "Start Date", "End Date"]),
-                  ],
-                ),
-              ]
-          )
-      );
-    }
-
-    Widget _buildFilterDropdown(String label, String value,
-        ValueChanged<String> onChanged, List<String> options) {
-      return DropdownButton<String>(
-          value: value,
-          onChanged: (newValue) {
-            if (newValue != null) {
-              onChanged(newValue);
-            }
-          },
-          items: options.map<DropdownMenuItem<String>>((String value) {
-            return DropdownMenuItem<String>(
-              value: value,
-              child: Text(value),
-            );
-          }).toList()
-      );
-    }
-
-    Widget _buildSortDropdown(String label, String value,
-        ValueChanged<String> onChanged, List<String> options) {
-      return _buildFilterDropdown(label, value, onChanged, options);
-    }
-
-/*
-  // Filter and sort campaigns based on user selection
-  List<Campaign> _filterAndSortCampaigns(List<Campaign> campaigns) {
-    return campaigns
-        .where((campaign) =>
-            campaign.name.toLowerCase().contains(_searchQuery.toLowerCase()) &&
-            (_selectedCategory.isEmpty || campaign.category == _selectedCategory))
-
-  */
-  void _showAccessCodeDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) {
-        final accessCodeController = TextEditingController();
-        return AlertDialog(
-          title: const Text('Enter Access Code'),
-          content: TextField(
-            controller: accessCodeController,
-            decoration: const InputDecoration(labelText: 'Access Code'),
-          ),
-          actions: [
-            TextButton(
-              child: const Text('Cancel'),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-            TextButton(
-              child: const Text('Submit'),
-              onPressed: () {
-                final accessCode = accessCodeController.text;
-                if (accessCode.isNotEmpty) {
-                  ref.read(campaignProvider.notifier).loadPrivateCampaign(accessCode);
-                  Navigator.of(context).pop();
-                }
-              },
-            ),
+  Widget _buildUserProfileSummary() {
+    return Column(
+      children: [
+        const CircleAvatar(
+          radius: 40,
+          // backgroundImage: NetworkImage('https://placehold.co/100x100'), // Placeholder
+          backgroundColor: Colors.white30,
+        ),
+        const SizedBox(height: 12),
+        const Text(
+          'Omar Hassan',
+          style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 4),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Text('Level 3', style: TextStyle(color: Colors.white70, fontSize: 16)),
+            const SizedBox(width: 16),
+            Text('1200 points', style: TextStyle(color: Colors.greenAccent[400], fontSize: 16)),
           ],
-        );
-      },
+        ),
+      ],
+    );
+  }
+  
+  Widget _buildSectionTitle(String title) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8.0),
+        child: Text(
+          title,
+          style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCampaignsSection() {
+    return SizedBox(
+      height: 150,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        itemCount: 3, // Placeholder count
+        itemBuilder: (context, index) {
+          return Card(
+            color: Colors.teal[700],
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+            margin: const EdgeInsets.only(right: 12),
+            child: InkWell( // Added InkWell for tappable cards
+              onTap: () {
+                // TODO: Navigate to Campaign Details Screen with specific campaign ID
+                context.go('/dashboard'); // For now, navigate to dashboard which was the previous campaign list
+              },
+              child: SizedBox(
+                width: 220,
+                child: Padding(
+                  padding: const EdgeInsets.all(12.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Placeholder for image
+                      Container(height: 60, color: Colors.teal[600],),
+                      const Spacer(),
+                      const Text('Ramadan Zikr Challenge', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                      const Text('Complete the daily zikr goals.', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildDailyTrackingSection() {
+    return Card(
+      color: Colors.grey[800],
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+      child: InkWell( // Added InkWell for tappable card
+        onTap: () {
+          context.go('/calendar'); // Navigate to Zikr Calendar Screen
+        },
+        child: ListTile(
+          leading: const Icon(Icons.calendar_today, color: Colors.white, size: 30),
+          title: const Text('Daily Zikr', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Completed 500/1000', style: TextStyle(color: Colors.white70)),
+              const SizedBox(height: 5),
+              LinearProgressIndicator(
+                value: 0.5,
+                backgroundColor: Colors.grey[700],
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.greenAccent[400]!),
+              ),
+            ],
+          ),
+          trailing: Text('50%', style: TextStyle(color: Colors.greenAccent[400], fontSize: 20, fontWeight: FontWeight.bold)),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFeaturesSection() {
+    return GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisSpacing: 12,
+      mainAxisSpacing: 12,
+      childAspectRatio: 1.5,
+      children: [
+        _buildFeatureCard(Icons.place, 'Wazifa Place Finder', '/wazifa-places'),
+        _buildFeatureCard(Icons.badge, 'Badges', null), // TODO: Add route for Badges
+        _buildFeatureCard(Icons.check_circle_outline, 'Tasks', null), // TODO: Add route for Tasks
+        _buildFeatureCard(Icons.person, 'Profile', null), // TODO: Add route for Profile (feature card)
+      ],
+    );
+  }
+
+  Widget _buildFeatureCard(IconData icon, String label, String? route) {
+    return Card(
+      color: Colors.grey[800],
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+      child: InkWell(
+        onTap: () {
+          if (route != null) {
+            context.go(route);
+          } else {
+            // TODO: Handle cases where route is not defined (e.g., show a snackbar or log)
+            print('Route for $label is not defined.');
+          }
+        },
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: Colors.white, size: 30),
+            const SizedBox(height: 8),
+            Text(label, style: const TextStyle(color: Colors.white)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  BottomNavigationBar _buildBottomNavigationBar() {
+    return BottomNavigationBar(
+      type: BottomNavigationBarType.fixed,
+      backgroundColor: Colors.grey[900],
+      items: const <BottomNavigationBarItem>[
+        BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
+        BottomNavigationBarItem(icon: Icon(Icons.campaign), label: 'Campaigns'),
+        BottomNavigationBarItem(icon: Icon(Icons.group), label: 'Community'),
+        BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
+      ],
+      currentIndex: _selectedIndex,
+      selectedItemColor: Colors.greenAccent[400],
+      unselectedItemColor: Colors.grey,
+      onTap: _onItemTapped,
     );
   }
 }
-

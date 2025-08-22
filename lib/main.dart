@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:zikr_app/router.dart';
 import 'package:zikr_app/theme.dart';
 import 'package:zikr_app/services/notification_service.dart';
