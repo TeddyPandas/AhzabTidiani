@@ -3,6 +3,9 @@
   packages = [
     pkgs.jdk17
     pkgs.unzip
+    pkgs.cmake
+    pkgs.clang
+
   ];
   idx.extensions = [
     

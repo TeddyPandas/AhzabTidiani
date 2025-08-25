@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 class DashboardItemList extends StatelessWidget {
   final List<String> items;
+  final void Function(int)? onTap; // Added onTap callback
 
-  const DashboardItemList({Key? key, required this.items}) : super(key: key);
+  const DashboardItemList({Key? key, required this.items, this.onTap}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -14,6 +15,7 @@ class DashboardItemList extends StatelessWidget {
       itemBuilder: (context, index) {
         return ListTile(
           title: Text(items[index]),
+          onTap: onTap != null ? () => onTap!(index) : null, // Call onTap with index
         );
       },
     );

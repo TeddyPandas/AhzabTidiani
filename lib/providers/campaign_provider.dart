@@ -61,6 +61,38 @@ class CampaignNotifier extends StateNotifier<AsyncValue<List<Campaign>>> {
     state = AsyncValue.data(_filterAndSort(_allCampaigns, _currentFilter, _currentSort));
   }
 
+  // FIX: Changed return type to Future<void> and parameter name to amountContributed
+  Future<void> updateTaskRemainingNumber({
+    required String campaignId,
+    required String taskId,
+    required int amountContributed,
+  }) async { // Added async keyword for Future<void>
+    state.whenData((campaigns) {
+      final updatedCampaigns = campaigns.map((campaign) {
+        if (campaign.id == campaignId) {
+          final updatedTasks = campaign.tasks.map((task) {
+            if (task.id == taskId) {
+              final newRemaining = task.remainingNumber - amountContributed; // Used amountContributed
+              return Task(
+                id: task.id,
+                name: task.name,
+                totalNumber: task.totalNumber,
+                remainingNumber: newRemaining >= 0 ? newRemaining : 0,
+                dailyGoal: task.dailyGoal,
+              );
+            }
+            return task;
+          }).toList();
+          return campaign.copyWith(tasks: updatedTasks);
+        }
+        return campaign;
+      }).toList();
+      state = AsyncValue.data(_filterAndSort(updatedCampaigns, _currentFilter, _currentSort));
+    });
+    // Simulate a brief delay for async operation if needed, otherwise it's just a sync update of state.
+    // await Future.delayed(const Duration(milliseconds: 50)); 
+  }
+
   List<Campaign> _getMockCampaigns() {
     return [
       Campaign(

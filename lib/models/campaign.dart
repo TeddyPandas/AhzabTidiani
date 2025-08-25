@@ -3,6 +3,7 @@ import 'package:zikr_app/models/task.dart';
 class Campaign {
   final String id;
   final String name;
+  final String? description; // Added description field
   final DateTime startDate;
   final DateTime endDate;
   final String createdBy;
@@ -15,6 +16,7 @@ class Campaign {
   Campaign({
     required this.id,
     required this.name,
+    this.description, // Added to constructor
     required this.startDate,
     required this.endDate,
     required this.createdBy,
@@ -40,6 +42,7 @@ class Campaign {
     return Campaign(
       id: json['id'],
       name: json['name'],
+      description: json['description'], // Parsed description
       startDate: startDate ?? (throw FormatException('Invalid start date format: $startDateStr')),
       endDate: endDate ?? (throw FormatException('Invalid end date format: $endDateStr')),
       createdBy: json['created_by'],
@@ -56,6 +59,7 @@ class Campaign {
     return {
        'id': id,
        'name': name,
+       'description': description, // Included in toJson
        'start_date': startDate.toIso8601String(),
        'end_date': endDate.toIso8601String(),
        'created_by': createdBy,
@@ -71,6 +75,7 @@ class Campaign {
   Campaign copyWith({
     String? id,
     String? name,
+    String? description, // Added to copyWith
     DateTime? startDate,
     DateTime? endDate,
     String? createdBy,
@@ -83,6 +88,7 @@ class Campaign {
     return Campaign(
       id: id ?? this.id,
       name: name ?? this.name,
+      description: description ?? this.description, // Copied description
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
       createdBy: createdBy ?? this.createdBy,
@@ -94,4 +100,3 @@ class Campaign {
     );
   }
 }
-

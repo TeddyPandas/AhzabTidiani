@@ -6,6 +6,8 @@ import 'package:zikr_app/providers/campaign_provider.dart';
 import 'package:zikr_app/screens/create_campaign_screen.dart';
 import 'package:zikr_app/screens/campaign_qr_screen.dart';
 import 'package:zikr_app/widgets/campaign_progress_bar.dart';
+import 'package:zikr_app/providers/user_campaign_provider.dart'; // Import user campaign provider
+import 'package:zikr_app/providers/user_contribution_provider.dart'; // Import user contribution provider
 
 class CampaignDetailsScreen extends ConsumerStatefulWidget {
   const CampaignDetailsScreen({super.key, required this.campaignId});
@@ -17,10 +19,18 @@ class CampaignDetailsScreen extends ConsumerStatefulWidget {
 
 class _CampaignDetailsScreenState extends ConsumerState<CampaignDetailsScreen> {
   bool _isCampaignActive = true;
+  final TextEditingController _accessCodeController = TextEditingController(); // Controller for access code
+
+  @override
+  void dispose() {
+    _accessCodeController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final campaignAsyncValue = ref.watch(campaignProvider);
+    final userCampaignsAsyncValue = ref.watch(userCampaignsProvider); // Watch user campaigns
 
     return Scaffold(
         appBar: AppBar(
@@ -44,10 +54,15 @@ class _CampaignDetailsScreenState extends ConsumerState<CampaignDetailsScreen> {
         body: campaignAsyncValue.when(
           data: (campaigns) {
             final campaign = campaigns.firstWhere((c) => c.id == widget.campaignId);
+            final bool isJoined = userCampaignsAsyncValue.value?.any((uc) => uc.campaignId == campaign.id) ?? false; // Check if joined
+
             return CampaignDetailsView(
               campaign: campaign,
               isCampaignActive: _isCampaignActive,
               onToggleCampaignState: _toggleCampaignState,
+              isJoined: isJoined,
+              onJoinCampaign: () => _joinCampaign(campaign, isJoined), // Pass join/leave handler
+              accessCodeController: _accessCodeController, // Pass access code controller
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -78,6 +93,150 @@ class _CampaignDetailsScreenState extends ConsumerState<CampaignDetailsScreen> {
     });
     //TODO: Update the campaign state in the provider
   }
+
+  // Handler for joining/leaving a campaign
+  void _joinCampaign(Campaign campaign, bool isJoined) async {
+    if (isJoined) {
+      await ref.read(userCampaignsProvider.notifier).leaveCampaign(campaign.id);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Left \'${campaign.name}\' campaign.')), // Fixed string interpolation
+        );
+      }
+    } else {
+      if (!campaign.isPublic) {
+        // Handle private campaign joining with access code
+        showDialog(context: context, builder: (ctx) => AlertDialog(
+          title: const Text('Enter Access Code'),
+          content: TextField(
+            controller: _accessCodeController,
+            decoration: const InputDecoration(labelText: 'Access Code'),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+            TextButton(onPressed: () async {
+              if (_accessCodeController.text == campaign.accessCode) {
+                await ref.read(userCampaignsProvider.notifier).joinCampaign(campaign.id);
+                if (ctx.mounted) {
+                  Navigator.of(ctx).pop();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Joined \'${campaign.name}\' campaign!')), // Fixed string interpolation
+                  );
+                }
+              } else {
+                if (ctx.mounted) {
+                  ScaffoldMessenger.of(ctx).showSnackBar(
+                    const SnackBar(content: Text('Invalid Access Code')),
+                  );
+                }
+              }
+            }, child: const Text('Join')),
+          ],
+        ));
+      } else {
+        await ref.read(userCampaignsProvider.notifier).joinCampaign(campaign.id);
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Joined \'${campaign.name}\' campaign!')), // Fixed string interpolation
+          );
+        }
+      }
+    }
+  }
+}
+
+class ContributeToTaskDialog extends ConsumerStatefulWidget {
+  const ContributeToTaskDialog({
+    super.key,
+    required this.campaignId,
+    required this.task,
+  });
+
+  final String campaignId;
+  final Task task;
+
+  @override
+  ConsumerState<ContributeToTaskDialog> createState() => _ContributeToTaskDialogState();
+}
+
+class _ContributeToTaskDialogState extends ConsumerState<ContributeToTaskDialog> {
+  final TextEditingController _contributionController = TextEditingController();
+  String? _errorMessage;
+
+  @override
+  void dispose() {
+    _contributionController.dispose();
+    super.dispose();
+  }
+
+  void _submitContribution() async {
+    final int? amount = int.tryParse(_contributionController.text);
+
+    if (amount == null || amount <= 0) {
+      setState(() {
+        _errorMessage = 'Please enter a valid positive number.';
+      });
+      return;
+    }
+
+    if (amount > widget.task.remainingNumber) {
+      setState(() {
+        _errorMessage = 'You cannot contribute more than the remaining number (${widget.task.remainingNumber}).';
+      });
+      return;
+    }
+
+    try {
+      await ref.read(userContributionProvider.notifier).contributeToTask(
+        campaignId: widget.campaignId,
+        taskId: widget.task.id,
+        amount: amount,
+      );
+      if (context.mounted) {
+        Navigator.of(context).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Contributed $amount to ${widget.task.name}!')),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        setState(() {
+          _errorMessage = 'Failed to contribute: $e';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Contribute to ${widget.task.name}'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('Remaining: ${widget.task.remainingNumber}'),
+          TextField(
+            controller: _contributionController,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(
+              labelText: 'Amount to contribute',
+              errorText: _errorMessage,
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: _submitContribution,
+          child: const Text('Contribute'),
+        ),
+      ],
+    );
+  }
 }
 
 class CampaignDetailsView extends ConsumerWidget {
@@ -86,11 +245,17 @@ class CampaignDetailsView extends ConsumerWidget {
     required this.campaign,
     required this.isCampaignActive,
     required this.onToggleCampaignState,
+    required this.isJoined,
+    required this.onJoinCampaign,
+    required this.accessCodeController,
   });
 
   final Campaign campaign;
   final bool isCampaignActive;
   final VoidCallback onToggleCampaignState;
+  final bool isJoined;
+  final VoidCallback onJoinCampaign;
+  final TextEditingController accessCodeController;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -101,7 +266,13 @@ class CampaignDetailsView extends ConsumerWidget {
       padding: const EdgeInsets.all(16),
       children: [
         Text(campaign.name, style: Theme.of(context).textTheme.headlineSmall),
+        if (campaign.description != null && campaign.description!.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8.0),
+            child: Text(campaign.description!), // Display description
+          ),
         const SizedBox(height: 8),
+        Text('Created By: ${campaign.createdBy}'), // Removed TODO, using mock_user_id
         Text('Category: ${campaign.category}'),
         Text('Start Date: ${campaign.startDate.toLocal()}'),
         Text('End Date: ${campaign.endDate.toLocal()}'),
@@ -111,25 +282,38 @@ class CampaignDetailsView extends ConsumerWidget {
         CampaignProgressBar(total: totalTasks, completed: completedTasks),
         const SizedBox(height: 16),
         Text('Tasks', style: Theme.of(context).textTheme.titleLarge),
-        ...campaign.tasks.map((task) => TaskCard(task: task)).toList(),
+        ...campaign.tasks.map((task) => TaskCard(campaignId: campaign.id, task: task, isCampaignJoined: isJoined,)).toList(),
         const SizedBox(height: 20),
         ElevatedButton(
           onPressed: onToggleCampaignState,
           child: Text(isCampaignActive ? 'Deactivate Campaign' : 'Activate Campaign'),
+        ),
+        const SizedBox(height: 20),
+        ElevatedButton(
+          onPressed: onJoinCampaign,
+          child: Text(isJoined ? 'Leave Campaign' : 'Join Campaign'),
         ),
       ],
     );
   }
 }
 
-class TaskCard extends StatelessWidget {
-  const TaskCard({super.key, required this.task});
+class TaskCard extends ConsumerWidget {
+  const TaskCard({
+    super.key,
+    required this.campaignId,
+    required this.task,
+    required this.isCampaignJoined,
+  });
 
+  final String campaignId;
   final Task task;
+  final bool isCampaignJoined;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Card(
+      margin: const EdgeInsets.symmetric(vertical: 8.0),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -140,6 +324,22 @@ class TaskCard extends StatelessWidget {
             Text('Total: ${task.totalNumber}'),
             Text('Remaining: ${task.remainingNumber}'),
             Text('Daily Goal: ${task.dailyGoal}'),
+            if (isCampaignJoined && task.remainingNumber > 0)
+              Align(
+                alignment: Alignment.bottomRight,
+                child: ElevatedButton(
+                  onPressed: () {
+                    showDialog(
+                      context: context,
+                      builder: (ctx) => ContributeToTaskDialog(
+                        campaignId: campaignId,
+                        task: task,
+                      ),
+                    );
+                  },
+                  child: const Text('Contribute'),
+                ),
+              ),
           ],
         ),
       ),

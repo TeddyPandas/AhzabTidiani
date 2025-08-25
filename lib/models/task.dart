@@ -47,9 +47,19 @@ class Task {
    };
   }
 
-    
-
+  Task copyWith({
+    String? id,
+    String? name,
+    int? totalNumber,
+    int? remainingNumber,
+    int? dailyGoal,
+  }) {
+    return Task(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      totalNumber: totalNumber ?? this.totalNumber,
+      remainingNumber: remainingNumber ?? this.remainingNumber,
+      dailyGoal: dailyGoal ?? this.dailyGoal,
+    );
+  }
 }
-
-
-

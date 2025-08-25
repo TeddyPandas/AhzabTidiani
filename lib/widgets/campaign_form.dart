@@ -4,6 +4,7 @@ class CampaignForm extends StatelessWidget {
   final TextEditingController nameController;
   final TextEditingController categoryController;
   final TextEditingController accessCodeController;
+  final TextEditingController descriptionController; // Added description controller
   final DateTime? startDate;
   final DateTime? endDate;
   final bool isPublic;
@@ -18,6 +19,7 @@ class CampaignForm extends StatelessWidget {
     required this.nameController,
     required this.categoryController,
     required this.accessCodeController,
+    required this.descriptionController, // Added to constructor
     required this.startDate,
     required this.endDate,
     required this.isPublic,
@@ -53,6 +55,11 @@ class CampaignForm extends StatelessWidget {
           decoration: const InputDecoration(labelText: 'Campaign Name'),
           validator: (value) =>
               value?.isEmpty == true ? 'Please enter a name' : null,
+        ),
+        TextFormField(
+          controller: descriptionController, // Added description text field
+          decoration: const InputDecoration(labelText: 'Description'),
+          maxLines: 3,
         ),
         TextFormField(
           controller: categoryController,
