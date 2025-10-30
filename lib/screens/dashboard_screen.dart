@@ -1,99 +1,161 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:zikr_app/providers/dashboard_provider.dart';
-import 'package:zikr_app/providers/user_campaign_provider.dart'; // Import user campaign provider
-import 'package:zikr_app/screens/campaign_details_screen.dart'; // Import CampaignDetailsScreen
-import 'package:zikr_app/screens/discover_campaigns_screen.dart'; // Import DiscoverCampaignsScreen
-import 'package:zikr_app/widgets/dashboard_item_list.dart';
-
-class StatCard extends StatelessWidget {
-  final String title;
-  final String value;
-  final IconData icon;
-
-  const StatCard({super.key, required this.title, required this.value, required this.icon});
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            Icon(icon, size: 48),
-            const SizedBox(height: 8),
-            Text(title, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Text(value, style: Theme.of(context).textTheme.headlineSmall),
-          ],
-        ),
-      ),
-    );
-  }
-}
+import 'package:zikr_app/providers/campaign_providers.dart';
+import 'package:zikr_app/models/campaign.dart';
+import 'package:zikr_app/models/user_task.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final dashboardData = ref.watch(dashboardProvider);
-    final userCampaignsAsyncValue = ref.watch(userCampaignsProvider);
+    final createdCampaignsAsyncValue = ref.watch(createdCampaignsProvider);
+    final subscribedCampaignsAsyncValue =
+        ref.watch(subscribedCampaignsProvider);
+    final userCampaignTasksAsyncValue = ref.watch(userCampaignTasksProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Dashboard'),
+        title: const Text('My Dashboard'),
       ),
-      body: dashboardData.when(
-        data: (data) {
-          final joinedCampaignIds = userCampaignsAsyncValue.value?.map((uc) => uc.campaignId).toSet() ?? {};
-          final joinedCampaigns = data.campaigns.where((campaign) => joinedCampaignIds.contains(campaign.id)).toList();
-
-          return ListView(
-            padding: const EdgeInsets.all(16.0),
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('My Joined Campaigns', style: Theme.of(context).textTheme.headlineSmall),
-              if (joinedCampaigns.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8.0),
-                  child: Text('You have not joined any campaigns yet.'),
-                )
-              else
-                DashboardItemList(
-                  items: joinedCampaigns.map((e) => e.name).toList(),
-                  onTap: (index) {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) => CampaignDetailsScreen(campaignId: joinedCampaigns[index].id),
-                      ),
+              Text(
+                'My Created Campaigns',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              createdCampaignsAsyncValue.when(
+                loading: () => const CircularProgressIndicator(),
+                error: (err, stack) => Text('Error: $err'),
+                data: (campaigns) {
+                  if (campaigns.isEmpty) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8.0),
+                      child: Text('No campaigns created yet.'),
                     );
-                  },
-                ),
-              const SizedBox(height: 20),
-              ElevatedButton(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => const DiscoverCampaignsScreen(),
-                    ),
+                  }
+                  return ListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: campaigns.length,
+                    itemBuilder: (context, index) {
+                      final campaign = campaigns[index];
+                      return Card(
+                        margin: const EdgeInsets.symmetric(vertical: 4.0),
+                        child: ListTile(
+                          title: Text(campaign.name),
+                          subtitle: Text(
+                              '${campaign.startDate.toLocal().toString().split(' ')[0]} - ${campaign.endDate.toLocal().toString().split(' ')[0]}'),
+                        ),
+                      );
+                    },
                   );
                 },
-                child: const Text('Discover More Campaigns'),
               ),
               const SizedBox(height: 20),
-              Text('Wazifa Places', style: Theme.of(context).textTheme.headlineSmall),
-              DashboardItemList(items: data.wazifaPlaces.map((e) => e.name).toList()),
+              Text(
+                'My Subscribed Campaigns',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              subscribedCampaignsAsyncValue.when(
+                loading: () => const CircularProgressIndicator(),
+                error: (err, stack) => Text('Error: $err'),
+                data: (campaigns) {
+                  if (campaigns.isEmpty) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8.0),
+                      child: Text('No campaigns subscribed yet.'),
+                    );
+                  }
+                  return ListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: campaigns.length,
+                    itemBuilder: (context, index) {
+                      final campaign = campaigns[index];
+                      return Card(
+                        margin: const EdgeInsets.symmetric(vertical: 4.0),
+                        child: ExpansionTile(
+                          title: Text(campaign.name),
+                          subtitle: Text(
+                              'Created by: ${campaign.createdBy} | Dates: ${campaign.startDate.toLocal().toString().split(' ')[0]} - ${campaign.endDate.toLocal().toString().split(' ')[0]}'),
+                          children: [
+                            userCampaignTasksAsyncValue.when(
+                              loading: () => const CircularProgressIndicator(),
+                              error: (err, stack) =>
+                                  Text('Error loading tasks: $err'),
+                              data: (userTasks) {
+                                final tasksForCampaign = userTasks
+                                    .whereType<UserTask>()
+                                    .where((uct) => campaign.tasks
+                                        .any((t) => t.id == uct.taskId))
+                                    .toList();
+                                if (tasksForCampaign.isEmpty) {
+                                  return const Padding(
+                                    padding: EdgeInsets.all(8.0),
+                                    child: Text(
+                                        'No tasks subscribed in this campaign.'),
+                                  );
+                                }
+                                return ListView.builder(
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  itemCount: tasksForCampaign.length,
+                                  itemBuilder: (context, taskIndex) {
+                                    final userTask =
+                                        tasksForCampaign[taskIndex];
+                                    final campaignTask = campaign.tasks
+                                        .firstWhere(
+                                            (t) => t.id == userTask.taskId);
+                                    final remainingForUser =
+                                        userTask.subscribedQuantity -
+                                            userTask.completedQuantity;
+
+                                    return ListTile(
+                                      contentPadding: const EdgeInsets.only(
+                                          left: 32.0, right: 16.0),
+                                      title: Text(campaignTask.name),
+                                      subtitle: Text(
+                                          'Your Quota: ${userTask.subscribedQuantity} | Remaining: $remainingForUser'),
+                                      trailing: Checkbox(
+                                        value: userTask.isCompleted,
+                                        onChanged: userTask.isCompleted
+                                            ? null
+                                            : (bool? value) async {
+                                                // This simplified example marks all remaining as completed.
+                                                // In a real app, you might have a dialog for partial completion.
+                                                if (value == true) {
+                                                  final notifier = ref.read(
+                                                      campaignSubscriptionNotifierProvider
+                                                          .notifier);
+                                                  await notifier
+                                                      .markTaskCompletion(
+                                                          userCampaignTaskId:
+                                                              userTask.id,
+                                                          completedAmount:
+                                                              remainingForUser);
+                                                }
+                                              },
+                                      ),
+                                    );
+                                  },
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
             ],
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                content: Text('Error loading dashboard data: $error')));
-          });
-          return Center(child: Text('Error: $error'));
-        },
+          ),
+        ),
       ),
     );
   }

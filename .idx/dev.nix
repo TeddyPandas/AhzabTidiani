@@ -5,7 +5,7 @@
     pkgs.unzip
     pkgs.cmake
     pkgs.clang
-
+    pkgs.supabase-cli
   ];
   idx.extensions = [
     

@@ -1,5 +1,5 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart'; // Import for kIsWeb and TargetPlatform
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:zikr_app/models/campaign.dart';
@@ -64,8 +64,8 @@ class NotificationService implements NotificationServiceInterface {
       debugPrint("Error initializing timezone database: $e");
     }
 
-    // Request permission for iOS devices
-    if (Platform.isIOS) {
+    // Request permission for iOS devices, but only if not on web
+    if (defaultTargetPlatform == TargetPlatform.iOS && !kIsWeb) {
       await flutterLocalNotificationsPlugin
           .resolvePlatformSpecificImplementation<
               IOSFlutterLocalNotificationsPlugin>()

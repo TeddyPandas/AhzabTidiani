@@ -52,5 +52,5 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- Create a cron job to run the update_weekly_campaigns function daily
-SELECT cron.schedule('0 0 * * *', 'SELECT update_weekly_campaigns()');
+SELECT cron.schedule('0 0 * * *', $$SELECT update_weekly_campaigns()$$);
 

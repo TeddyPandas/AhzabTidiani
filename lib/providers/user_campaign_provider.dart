@@ -54,3 +54,5 @@ class UserCampaignsNotifier extends StateNotifier<AsyncValue<List<UserCampaign>>
     return null;
   }
 }
+
+

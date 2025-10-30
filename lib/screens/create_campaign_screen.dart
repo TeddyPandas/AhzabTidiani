@@ -6,6 +6,8 @@ import 'package:zikr_app/providers/campaign_provider.dart';
 import 'package:zikr_app/widgets/campaign_form.dart';
 import 'package:zikr_app/widgets/task_dialog.dart';
 import 'package:zikr_app/widgets/task_list.dart';
+import 'package:zikr_app/models/user.dart'; // Import User model
+import 'package:zikr_app/providers/campaign_providers.dart'; // To get current user
 import 'package:zikr_app/widgets/bulk_task_dialog.dart'; // Import the new dialog
 
 class CreateCampaignScreen extends ConsumerStatefulWidget {
@@ -38,7 +40,8 @@ class _CreateCampaignScreenState extends ConsumerState<CreateCampaignScreen> {
         TextEditingController(text: widget.campaign?.category);
     _accessCodeController =
         TextEditingController(text: widget.campaign?.accessCode);
-    _descriptionController = TextEditingController(text: widget.campaign?.description);
+    _descriptionController =
+        TextEditingController(text: widget.campaign?.description);
     _startDate = widget.campaign?.startDate;
     _endDate = widget.campaign?.endDate;
     _isPublic = widget.campaign?.isPublic ?? true;
@@ -59,15 +62,22 @@ class _CreateCampaignScreenState extends ConsumerState<CreateCampaignScreen> {
     if (_formKey.currentState!.validate() &&
         _startDate != null &&
         _endDate != null) {
-      const String currentUserId = "mock_user_id"; 
+      // In a real app, you'd get the full user object from your auth provider.
+      // Here we create a mock user for demonstration.
+      final currentUserId = ref.read(currentUserIdProvider);
+      final mockUser = User(
+          id: currentUserId, email: 'test@test.com', username: 'CurrentUser');
 
       final campaign = Campaign(
         id: widget.campaign?.id ?? '',
         name: _nameController.text,
-        description: _descriptionController.text.isNotEmpty ? _descriptionController.text : null,
+        description: _descriptionController.text.isNotEmpty
+            ? _descriptionController.text
+            : null,
         startDate: _startDate!,
         endDate: _endDate!,
-        createdBy: currentUserId,
+        createdBy: mockUser, // Use the User object
+        createdAt: widget.campaign?.createdAt ?? DateTime.now(),
         tasks: _tasks,
         category: _categoryController.text,
         isPublic: _isPublic,
@@ -154,8 +164,11 @@ class _CreateCampaignScreenState extends ConsumerState<CreateCampaignScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                ElevatedButton(onPressed: _addTask, child: const Text('Add Single Task')),
-                ElevatedButton(onPressed: _manageTasksInBulk, child: const Text('Manage Tasks in Bulk')),
+                ElevatedButton(
+                    onPressed: _addTask, child: const Text('Add Single Task')),
+                ElevatedButton(
+                    onPressed: _manageTasksInBulk,
+                    child: const Text('Manage Tasks in Bulk')),
               ],
             ),
             const SizedBox(height: 20),

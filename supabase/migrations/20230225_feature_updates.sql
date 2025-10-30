@@ -35,7 +35,17 @@ RETURNS TRIGGER AS $$
 DECLARE
   total_completed INTEGER;
   streak INTEGER;
+  badge_10_tasks_id UUID;
+  badge_50_tasks_id UUID;
+  badge_7_day_streak_id UUID;
+  badge_30_day_streak_id UUID;
 BEGIN
+  -- Get badge UUIDs by name
+  SELECT id INTO badge_10_tasks_id FROM public.badges WHERE name = '10 Tasks Completed';
+  SELECT id INTO badge_50_tasks_id FROM public.badges WHERE name = '50 Tasks Completed';
+  SELECT id INTO badge_7_day_streak_id FROM public.badges WHERE name = '7 Day Streak';
+  SELECT id INTO badge_30_day_streak_id FROM public.badges WHERE name = '30 Day Streak';
+
   -- Calculate total completed tasks
   SELECT COUNT(*) INTO total_completed
   FROM public.user_tasks
@@ -54,21 +64,21 @@ BEGIN
   LIMIT 1;
 
   -- Award badges based on completed tasks
-  IF total_completed >= 10 AND NOT EXISTS (SELECT 1 FROM public.user_badges WHERE user_id = NEW.user_id AND badge_id = '10_tasks_completed') THEN
-    INSERT INTO public.user_badges (user_id, badge_id) VALUES (NEW.user_id, '10_tasks_completed');
+  IF total_completed >= 10 AND NOT EXISTS (SELECT 1 FROM public.user_badges WHERE user_id = NEW.user_id AND badge_id = badge_10_tasks_id) THEN
+    INSERT INTO public.user_badges (user_id, badge_id) VALUES (NEW.user_id, badge_10_tasks_id);
   END IF;
 
-  IF total_completed >= 50 AND NOT EXISTS (SELECT 1 FROM public.user_badges WHERE user_id = NEW.user_id AND badge_id = '50_tasks_completed') THEN
-    INSERT INTO public.user_badges (user_id, badge_id) VALUES (NEW.user_id, '50_tasks_completed');
+  IF total_completed >= 50 AND NOT EXISTS (SELECT 1 FROM public.user_badges WHERE user_id = NEW.user_id AND badge_id = badge_50_tasks_id) THEN
+    INSERT INTO public.user_badges (user_id, badge_id) VALUES (NEW.user_id, badge_50_tasks_id);
   END IF;
 
   -- Award badges based on streak
-  IF streak >= 7 AND NOT EXISTS (SELECT 1 FROM public.user_badges WHERE user_id = NEW.user_id AND badge_id = '7_day_streak') THEN
-    INSERT INTO public.user_badges (user_id, badge_id) VALUES (NEW.user_id, '7_day_streak');
+  IF streak >= 7 AND NOT EXISTS (SELECT 1 FROM public.user_badges WHERE user_id = NEW.user_id AND badge_id = badge_7_day_streak_id) THEN
+    INSERT INTO public.user_badges (user_id, badge_id) VALUES (NEW.user_id, badge_7_day_streak_id);
   END IF;
 
-  IF streak >= 30 AND NOT EXISTS (SELECT 1 FROM public.user_badges WHERE user_id = NEW.user_id AND badge_id = '30_day_streak') THEN
-    INSERT INTO public.user_badges (user_id, badge_id) VALUES (NEW.user_id, '30_day_streak');
+  IF streak >= 30 AND NOT EXISTS (SELECT 1 FROM public.user_badges WHERE user_id = NEW.user_id AND badge_id = badge_30_day_streak_id) THEN
+    INSERT INTO public.user_badges (user_id, badge_id) VALUES (NEW.user_id, badge_30_day_streak_id);
   END IF;
 
   RETURN NEW;
@@ -82,10 +92,9 @@ FOR EACH ROW
 WHEN (OLD.is_completed = false AND NEW.is_completed = true)
 EXECUTE FUNCTION check_and_award_badges();
 
--- Insert some sample badges
-INSERT INTO public.badges (id, name, description, image_url) VALUES
-('10_tasks_completed', '10 Tasks Completed', 'Completed 10 Zikr tasks', 'https://example.com/badges/10_tasks.png'),
-('50_tasks_completed', '50 Tasks Completed', 'Completed 50 Zikr tasks', 'https://example.com/badges/50_tasks.png'),
-('7_day_streak', '7 Day Streak', 'Completed tasks for 7 consecutive days', 'https://example.com/badges/7_day_streak.png'),
-('30_day_streak', '30 Day Streak', 'Completed tasks for 30 consecutive days', 'https://example.com/badges/30_day_streak.png');
-
+-- Insert some sample badges (let id be generated)
+INSERT INTO public.badges (name, description, image_url) VALUES
+('10 Tasks Completed', 'Completed 10 Zikr tasks', 'https://example.com/badges/10_tasks.png'),
+('50 Tasks Completed', 'Completed 50 Zikr tasks', 'https://example.com/badges/50_tasks.png'),
+('7 Day Streak', 'Completed tasks for 7 consecutive days', 'https://example.com/badges/7_day_streak.png'),
+('30 Day Streak', 'Completed tasks for 30 consecutive days', 'https://example.com/badges/30_day_streak.png');

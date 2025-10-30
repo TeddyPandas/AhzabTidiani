@@ -1,20 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:zikr_app/router.dart';
-import 'package:zikr_app/theme.dart';
-import 'package:zikr_app/services/notification_service.dart';
+import 'package:zikr_app/router.dart'; // Import the router provider
+import 'package:supabase_flutter/supabase_flutter.dart'; // Import Supabase
+import 'package:flutter_dotenv/flutter_dotenv.dart'; // Import flutter_dotenv
 
 void main() async {
-  // Ensure that plugin services are initialized
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Load environment variables
-  //await dotenv.load(fileName: ".env");
+  // Load the .env file
+  await dotenv.load(fileName: ".env");
 
-  // Initialize the notification service
-  await NotificationService().init();
+  // Initialize Supabase with environment variables
+  await Supabase.initialize(
+    url: dotenv.env['SUPABASE_URL']!,
+    anonKey: dotenv.env['SUPABASE_ANON_KEY']!,
+  );
 
-  // Run the app wrapped with ProviderScope for state management
+  // exemple rapide à exécuter une seule fois pour vérifier la connexion
+  final client = Supabase.instance.client;
+  final res = await client.from('campaigns').select().limit(1);
+  print('campaigns sample: $res');
+
   runApp(const ProviderScope(child: MyApp()));
 }
 
@@ -23,16 +29,16 @@ class MyApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Get the router from the provider
-    final router = ref.watch(routerProvider);
+    final goRouter = ref.watch(routerProvider); // Watch the routerProvider
 
     return MaterialApp.router(
       title: 'Zikr App',
-      theme: appTheme,
-      routerDelegate: router.routerDelegate,
-      routeInformationParser: router.routeInformationParser,
-      routeInformationProvider: router.routeInformationProvider,
+      theme: ThemeData(
+        primarySwatch: Colors.blueGrey,
+        visualDensity: VisualDensity.adaptivePlatformDensity,
+      ),
+      routerConfig:
+          goRouter, // Use routerConfig instead of routes and initialRoute
     );
   }
 }
-

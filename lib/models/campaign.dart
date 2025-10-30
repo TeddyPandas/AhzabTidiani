@@ -3,12 +3,13 @@ import 'package:zikr_app/models/task.dart';
 class Campaign {
   final String id;
   final String name;
-  final String? description; // Added description field
+  final String? description;
   final DateTime startDate;
   final DateTime endDate;
-  final String createdBy;
+  final String? createdById;
+  final String? createdByName;
   final List<Task> tasks;
-  final String category;
+  final String? category;
   final bool isPublic;
   final String? accessCode;
   final bool isWeekly;
@@ -16,69 +17,26 @@ class Campaign {
   Campaign({
     required this.id,
     required this.name,
-    this.description, // Added to constructor
+    this.description,
     required this.startDate,
     required this.endDate,
-    required this.createdBy,
-    required this.tasks,
-    required this.category,
-    required this.isPublic,
+    this.createdById,
+    this.createdByName,
+    this.tasks = const [],
+    this.category,
+    this.isPublic = true,
     this.accessCode,
-    required this.isWeekly,
+    this.isWeekly = false,
   });
 
-  // Create a Campaign object from JSON data
-  factory Campaign.fromJson(Map<String, dynamic> json) {
-    final startDateStr = json['start_date'];
-    final endDateStr = json['end_date'];
-
-    if (startDateStr == null || endDateStr == null) {
-      throw const FormatException('Start date and end date cannot be null');
-    }
-
-    final startDate = DateTime.tryParse(startDateStr);
-    final endDate = DateTime.tryParse(endDateStr);
-
-    return Campaign(
-      id: json['id'],
-      name: json['name'],
-      description: json['description'], // Parsed description
-      startDate: startDate ?? (throw FormatException('Invalid start date format: $startDateStr')),
-      endDate: endDate ?? (throw FormatException('Invalid end date format: $endDateStr')),
-      createdBy: json['created_by'],
-      tasks: (json['tasks'] as List).map((task) => Task.fromJson(task)).toList(),
-      category: json['category'] ?? '',
-      isPublic: json['is_public'] ?? true,
-      accessCode: json['access_code'],
-      isWeekly: json['is_weekly'] ?? false,
-    );
-  }
-
-  // Convert the Campaign object to a JSON map
-  Map<String, dynamic> toJson() {
-    return {
-       'id': id,
-       'name': name,
-       'description': description, // Included in toJson
-       'start_date': startDate.toIso8601String(),
-       'end_date': endDate.toIso8601String(),
-       'created_by': createdBy,
-       'tasks': tasks.map((task) => task.toJson()).toList(),
-      'category': category,
-      'is_public': isPublic,
-      'access_code': accessCode,
-      'is_weekly': isWeekly,
-    };
-  }
-
-  // Create a copy of the Campaign object with optional parameter updates
   Campaign copyWith({
     String? id,
     String? name,
-    String? description, // Added to copyWith
+    String? description,
     DateTime? startDate,
     DateTime? endDate,
-    String? createdBy,
+    String? createdById,
+    String? createdByName,
     List<Task>? tasks,
     String? category,
     bool? isPublic,
@@ -88,15 +46,72 @@ class Campaign {
     return Campaign(
       id: id ?? this.id,
       name: name ?? this.name,
-      description: description ?? this.description, // Copied description
+      description: description ?? this.description,
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
-      createdBy: createdBy ?? this.createdBy,
+      createdById: createdById ?? this.createdById,
+      createdByName: createdByName ?? this.createdByName,
       tasks: tasks ?? this.tasks,
       category: category ?? this.category,
       isPublic: isPublic ?? this.isPublic,
       accessCode: accessCode ?? this.accessCode,
       isWeekly: isWeekly ?? this.isWeekly,
     );
+  }
+
+  factory Campaign.fromJson(Map<String, dynamic> json) {
+    final tasksJson = json['tasks'];
+    List<Task> tasks = [];
+    if (tasksJson is List) {
+      tasks = tasksJson
+          .map((e) => Task.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    } else if (tasksJson is Map && tasksJson.containsKey('data')) {
+      // supabase nested select might return { data: [...] }
+      final data = tasksJson['data'];
+      if (data is List) {
+        tasks = data
+            .map((e) => Task.fromJson(Map<String, dynamic>.from(e)))
+            .toList();
+      }
+    }
+    return Campaign(
+      id: (json['id'] ?? '').toString(),
+      name: (json['name'] ?? '').toString(),
+      description: json['description']?.toString(),
+      startDate: DateTime.tryParse(
+              (json['start_date'] ?? json['startDate'])?.toString() ?? '') ??
+          DateTime.now(),
+      endDate: DateTime.tryParse(
+              (json['end_date'] ?? json['endDate'])?.toString() ?? '') ??
+          DateTime.now(),
+      createdById: (json['created_by'] ?? json['createdById'])?.toString(),
+      createdByName: (json['creator_name'] ??
+              json['created_by_name'] ??
+              json['createdByName'])
+          ?.toString(),
+      tasks: tasks,
+      category: json['category']?.toString(),
+      isPublic: (json['is_public'] ?? json['isPublic'] ?? true) as bool,
+      accessCode: json['access_code']?.toString(),
+      isWeekly: (json['is_weekly'] ?? json['isWeekly'] ?? false) as bool,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'description': description,
+      'start_date': startDate.toIso8601String(),
+      'end_date': endDate.toIso8601String(),
+      'created_by': createdById,
+      'creator_name': createdByName,
+      'tasks': tasks.map((t) => t.toJson()).toList(),
+      'category': category,
+      'is_public': isPublic,
+      'access_code': accessCode,
+      'is_weekly': isWeekly,
+    };
   }
 }

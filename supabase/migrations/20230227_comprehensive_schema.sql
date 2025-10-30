@@ -76,6 +76,13 @@ CREATE TABLE public.daily_zikr (
     UNIQUE(user_id, date)
 );
 
+-- Define ENUM for wazifa_place_type
+DO $$ BEGIN
+    CREATE TYPE public.wazifa_place_type AS ENUM ('Zawyia', 'Ziara');
+EXCEPTION
+    WHEN duplicate_object THEN NULL;
+END $$;
+
 -- Create wazifa_places table
 CREATE TABLE public.wazifa_places (
     id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
@@ -85,6 +92,7 @@ CREATE TABLE public.wazifa_places (
     latitude DOUBLE PRECISION NOT NULL,
     longitude DOUBLE PRECISION NOT NULL,
     address TEXT,
+    type public.wazifa_place_type NOT NULL DEFAULT 'Zawyia', -- Added type column
     created_by UUID REFERENCES public.profiles,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()

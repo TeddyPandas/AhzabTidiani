@@ -3,15 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:zikr_app/providers/campaign_provider.dart';
 import 'package:zikr_app/providers/user_campaign_provider.dart';
 import 'package:zikr_app/screens/campaign_details_screen.dart';
+import 'package:zikr_app/widgets/subscribe_dialog.dart';
+import 'package:zikr_app/services/user_campaign_task_service.dart';
+import 'package:zikr_app/providers/campaign_providers.dart'; // if needed
 
 class DiscoverCampaignsScreen extends ConsumerStatefulWidget {
   const DiscoverCampaignsScreen({super.key});
 
   @override
-  ConsumerState<DiscoverCampaignsScreen> createState() => _DiscoverCampaignsScreenState();
+  ConsumerState<DiscoverCampaignsScreen> createState() =>
+      _DiscoverCampaignsScreenState();
 }
 
-class _DiscoverCampaignsScreenState extends ConsumerState<DiscoverCampaignsScreen> {
+class _DiscoverCampaignsScreenState
+    extends ConsumerState<DiscoverCampaignsScreen> {
   // For now, simple filter and sort state. This can be expanded later.
   String _selectedCategoryFilter = 'All';
   String _selectedSortOrder = 'Name';
@@ -42,7 +47,12 @@ class _DiscoverCampaignsScreenState extends ConsumerState<DiscoverCampaignsScree
                       });
                     }
                   },
-                  items: <String>['All', 'Personal', 'Community', 'Health'] // Mock categories for now
+                  items: <String>[
+                    'All',
+                    'Personal',
+                    'Community',
+                    'Health'
+                  ] // Mock categories for now
                       .map<DropdownMenuItem<String>>((String value) {
                     return DropdownMenuItem<String>(
                       value: value,
@@ -62,7 +72,12 @@ class _DiscoverCampaignsScreenState extends ConsumerState<DiscoverCampaignsScree
                       });
                     }
                   },
-                  items: <String>['Name', 'Start Date', 'End Date', 'Category'] // Mock sort options
+                  items: <String>[
+                    'Name',
+                    'Start Date',
+                    'End Date',
+                    'Category'
+                  ] // Mock sort options
                       .map<DropdownMenuItem<String>>((String value) {
                     return DropdownMenuItem<String>(
                       value: value,
@@ -76,11 +91,18 @@ class _DiscoverCampaignsScreenState extends ConsumerState<DiscoverCampaignsScree
           Expanded(
             child: allCampaignsAsyncValue.when(
               data: (allCampaigns) {
-                final joinedCampaignIds = userCampaignsAsyncValue.value?.map((uc) => uc.campaignId).toSet() ?? {};
-                final availableCampaigns = allCampaigns.where((campaign) => !joinedCampaignIds.contains(campaign.id)).toList();
+                final joinedCampaignIds = userCampaignsAsyncValue.value
+                        ?.map((uc) => uc.campaignId)
+                        .toSet() ??
+                    {};
+                final availableCampaigns = allCampaigns
+                    .where(
+                        (campaign) => !joinedCampaignIds.contains(campaign.id))
+                    .toList();
 
                 if (availableCampaigns.isEmpty) {
-                  return const Center(child: Text('No campaigns available to discover.'));
+                  return const Center(
+                      child: Text('No campaigns available to discover.'));
                 }
 
                 return ListView.builder(
@@ -88,34 +110,61 @@ class _DiscoverCampaignsScreenState extends ConsumerState<DiscoverCampaignsScree
                   itemBuilder: (context, index) {
                     final campaign = availableCampaigns[index];
                     return Card(
-                      margin: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 16.0),
+                      margin: const EdgeInsets.symmetric(
+                          vertical: 8.0, horizontal: 16.0),
                       child: ListTile(
                         title: Text(campaign.name),
-                        subtitle: Text('By: ${campaign.createdBy} - Category: ${campaign.category}'),
-                        trailing: ElevatedButton(
-                          onPressed: () async {
-                            // Simulate join process - this will use the same logic as CampaignDetailsScreen
-                            if (!campaign.isPublic) {
-                              // For private campaigns, we'd ideally have an access code entry here
-                              // For now, we'll just show a snackbar if it's private and not directly joinable
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('This is a private campaign. Access code required.')),
+                        subtitle: Text(
+                            'By: ${campaign.createdBy ?? 'Unknown'} - ${campaign.startDate} → ${campaign.endDate}'),
+                        trailing: SizedBox(
+                          width: 110,
+                          child: ElevatedButton(
+                            onPressed: () async {
+                              // Open subscribe dialog
+                              final selections =
+                                  await showDialog<Map<String, int>?>(
+                                context: context,
+                                builder: (_) =>
+                                    SubscribeDialog(campaign: campaign),
                               );
-                            } else {
-                              await ref.read(userCampaignsProvider.notifier).joinCampaign(campaign.id);
-                              if (context.mounted) {
+
+                              if (selections == null) return;
+
+                              final currentUserId =
+                                  ref.read(currentUserIdProvider);
+                              try {
+                                final uctService = UserCampaignTaskService();
+                                await uctService.registerAndSubscribe(
+                                  userId: currentUserId,
+                                  campaignId: campaign.id,
+                                  selections: selections,
+                                );
+
+                                if (!context.mounted) return;
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('Joined \'${campaign.name}\' campaign!')),
+                                  SnackBar(
+                                      content: Text(
+                                          'Subscribed to ${campaign.name}')),
+                                );
+                                ref.refresh(userCampaignsProvider);
+                                ref.refresh(
+                                    campaignProvider); // refresh tasks remaining display
+                              } on Exception catch (e) {
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                      content: Text('Subscription failed: $e')),
                                 );
                               }
-                            }
-                          },
-                          child: const Text('Join'),
+                            },
+                            child: const Text('Subscribe'),
+                          ),
                         ),
                         onTap: () {
                           Navigator.of(context).push(
                             MaterialPageRoute(
-                              builder: (context) => CampaignDetailsScreen(campaignId: campaign.id),
+                              builder: (context) => CampaignDetailsScreen(
+                                  campaignId: campaign.id),
                             ),
                           );
                         },
